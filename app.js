@@ -46,7 +46,7 @@ const TTS_SIL = 140, TTS_SILC = 140, TTS_SILE = 260, TTS_RATE = '+0%';
    到 https://www.pexels.com/api/ 免費申請（登入後按 Your API Key 就看得到），
    把那一長串貼進下面的引號裡。留空的話「從免費圖庫選」會提醒你還沒設定。 */
 const PEXELS_KEY = 'ofCQ7i2mqaEddrACvvmzdgfrpZ90Z8gVOI9D6vYVf7uxWXCCtzQbj9yR';
-const VERSION = 'v2.77.6';/* v2.11.1 小螢幕補丁：iOS Safari 的 <input type="search">／<textarea> 有自己的預設寬度（約 20 個字），
+const VERSION = 'v2.77.7';/* v2.11.1 小螢幕補丁：iOS Safari 的 <input type="search">／<textarea> 有自己的預設寬度（約 20 個字），
    放進 flex 一列時最小寬度撐不下去，把旁邊的按鈕（例如搜尋鈕）推到畫面右邊外面看不到——
    外層又設了 overflow-x:hidden，所以只看到被切掉、不能捲。解法是讓這些欄位可以縮到 0（min-width:0、
    flex-basis:0），按鈕不准被擠扁（flex:0 0 auto）；長字串（網址、英文長字）也允許換行。 */
@@ -9837,8 +9837,18 @@ async function mjFinish(blob, type, item){
    同一個新版只自動重整一次；第二次改硬更新（清快取）；硬更新過還是舊版就只留更新條。 */
 let swReg = null, updReady = false;
 const UPD = { target:'', pending:false };
-function ssGet(k){ try{ return sessionStorage.getItem(k); }catch(e){ return null; } }
-function ssSet(k, v){ try{ sessionStorage.setItem(k, v); }catch(e){} }
+/* v2.77.7：防無限重整的記號改成 sessionStorage ＋ localStorage（30 分鐘內有效）雙存。內嵌瀏覽器若擋掉或每次重整就清空 sessionStorage，
+   舊寫法會把每次載入都當成第一次，永遠重整、更新條一直出現。 */
+function ssGet(k){
+  let v = null; try{ v = sessionStorage.getItem(k); }catch(e){}
+  if (v) return v;
+  try{ const r = (localStorage.getItem('ib_aupd.' + k) || '').split('|'); if (r[0] && r[1] && Date.now() - +r[1] < 1800000) return r[0]; }catch(e){}
+  return null;
+}
+function ssSet(k, v){
+  try{ sessionStorage.setItem(k, v); }catch(e){}
+  try{ localStorage.setItem('ib_aupd.' + k, v ? v + '|' + Date.now() : ''); }catch(e){}
+}
 function updBusy(){
   if (spk && spk.on) return true;
   if (mr && mr.state === 'recording') return true;
@@ -9856,7 +9866,7 @@ function updBar(show){
   if (show){
     if (!d){
       d = document.createElement('div'); d.id = 'updbar'; d.className = 'updbar';
-      d.onclick = () => applyUpdate(ssGet('updTry') === UPD.target);
+      d.onclick = () => { reloadFresh.manual = true; applyUpdate(ssGet('updTry') === UPD.target); };
       document.body.appendChild(d);
     }
     d.textContent = t().updReadyBar;
@@ -9864,6 +9874,12 @@ function updBar(show){
 }
 function reloadFresh(){
   if (window.__reloading) return;
+  /* v2.77.7 總煞車：2 分鐘內自動重整超過 2 次就不再自動重整（只留更新條讓人手動點），不論記號存不存得住 */
+  try{
+    const now = Date.now(), L = (JSON.parse(localStorage.getItem('ib_aupd.rl') || '[]') || []).filter(x => now - x < 120000);
+    if (L.length >= 2 && !reloadFresh.manual) return;
+    L.push(now); localStorage.setItem('ib_aupd.rl', JSON.stringify(L));
+  }catch(e){}
   window.__reloading = true;
   location.replace(location.pathname + '?u=' + Date.now() + location.hash);
 }
