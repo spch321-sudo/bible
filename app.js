@@ -46,7 +46,7 @@ const TTS_SIL = 140, TTS_SILC = 140, TTS_SILE = 260, TTS_RATE = '+0%';
    到 https://www.pexels.com/api/ 免費申請（登入後按 Your API Key 就看得到），
    把那一長串貼進下面的引號裡。留空的話「從免費圖庫選」會提醒你還沒設定。 */
 const PEXELS_KEY = 'ofCQ7i2mqaEddrACvvmzdgfrpZ90Z8gVOI9D6vYVf7uxWXCCtzQbj9yR';
-const VERSION = 'v2.77.7';/* v2.11.1 小螢幕補丁：iOS Safari 的 <input type="search">／<textarea> 有自己的預設寬度（約 20 個字），
+const VERSION = 'v2.77.8';/* v2.11.1 小螢幕補丁：iOS Safari 的 <input type="search">／<textarea> 有自己的預設寬度（約 20 個字），
    放進 flex 一列時最小寬度撐不下去，把旁邊的按鈕（例如搜尋鈕）推到畫面右邊外面看不到——
    外層又設了 overflow-x:hidden，所以只看到被切掉、不能捲。解法是讓這些欄位可以縮到 0（min-width:0、
    flex-basis:0），按鈕不准被擠扁（flex:0 0 auto）；長字串（網址、英文長字）也允許換行。 */
@@ -1671,7 +1671,7 @@ function bindCompanionGuide(v, p, today){
     document.head.appendChild(st);
   }
   const ask = $('#cpAsk', v), sh = $('#cpShare', v);
-  if (ask) ask.onclick = () => { const q = companionAsk(p, today); go('#/companion'); setTimeout(() => sendChat(q), 700); };
+  if (ask) ask.onclick = () => { const q = companionAsk(p, today); go('#/companion'); setTimeout(() => sendChat(q, true), 700); };
   if (sh) sh.onclick = async () => {
     const text = companionShareText(p, today);
     if (navigator.share){ try{ await navigator.share({ title: cpL(p.title), text }); return; }catch(e){ if (e && e.name === 'AbortError') return; } }
@@ -6802,7 +6802,7 @@ function reAnswerLast(msg){
   const q = chatLog[ui];
   chatLog.splice(ui); chatSrc = q.src || null;
   toast(msg, 2200);
-  sendChat(q.text);
+  sendChat(q.text, q.fresh);
   return true;
 }
 let xzOptsOpen = true, xzResize = null, xzScrollFn = null;
@@ -6810,7 +6810,7 @@ async function viewCompanion(v){
   const L = t();
   const b = RD.book ? BOOK[RD.book] : null;
   v.innerHTML = `<div class="chatwrap">
-      <div class="xz-head"><button class="xz-back navlbl" id="xzBack" title="${esc(L3('上一頁', '上一页', 'Back'))}">‹ ${esc(L3('上一頁', '上一页', 'Back'))}</button><img src="icon-72.png" alt=""><span>${esc(L.companionFull)}</span><button class="xz-fold" id="xzFold">${esc(L3('收合', '收合', 'Fold'))}</button></div>
+      <div class="xz-head"><button class="xz-back navlbl" id="xzBack" title="${esc(L3('上一頁', '上一页', 'Back'))}">‹ ${esc(L3('上一頁', '上一页', 'Back'))}</button><img src="icon-72.png" alt=""><span>${esc(L.companionFull)}</span><button class="xz-fold" id="xzFold">${esc(L3('收合', '收合', 'Fold'))}</button><button class="xz-fold" id="xzClear" style="margin-left:6px">${esc(L3('清空', '清空', 'Clear'))}</button></div>
       <button class="xz-sum" id="xzSum"></button>
       <div id="xzOpts">
       <div class="xz-bar" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px">
@@ -6839,6 +6839,11 @@ async function viewCompanion(v){
     appBack(RD.book ? `#/read/${RD.book}/${RD.ch}` : '#/today');
   };
   $('#xzFold', v).onclick = foldAll;
+  $('#xzClear', v).onclick = () => {
+    if (chatBusy) return; if (!chatLog.length) return;
+    if (!confirm(L3('清空這段對話？小智之後不會再看到之前問過的內容。', '清空这段对话？小智之后不会再看到之前问过的内容。', 'Clear this conversation? Xiaozhi will no longer see what you asked before.'))) return;
+    chatLog.length = 0; chatSrc = null; chatPending = null; paintChat();
+  };
   const panel = $('#qsPanel', v);
   const paintQs = () => {
     panel.innerHTML = qbankNow().map(q => `<button class="qs-chip">${esc(q)}</button>`).join('');
@@ -6961,7 +6966,7 @@ async function viewCompanion(v){
   $('#chatIn', v).onkeydown = e => {
     if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendChat(e.target.value); }
   };
-  if (chatPending){ const p = chatPending; chatPending = null; sendChat(p); }
+  if (chatPending){ const p = chatPending; chatPending = null; sendChat(p, true); }
 }
 /* ---- 小智回答後的「追問」（v2.11.0）：不同方向一鍵追問，把剛才的回答用到婚姻、家庭、職場、生活…
    方向隨「回答對象」換；點下去等於替使用者送出一句完整的追問，不必再打字。 */
@@ -6987,7 +6992,7 @@ function paintChat(){
   fuCss();
   const log = $('#chatlog'); if (!log) return;
   log.innerHTML = chatLog.map((m, i) => m.role === 'user'
-    ? `<div class="msg user">${esc(m.text)}</div>`
+    ? `<div class="msg user" style="position:relative;padding-right:30px">${esc(m.text)}<button class="msg-undo" data-a="undo" data-i="${i}" title="${esc(L3('收回這個提問', '收回这个提问', 'Withdraw this question'))}" aria-label="${esc(L3('收回這個提問', '收回这个提问', 'Withdraw this question'))}" style="position:absolute;top:4px;right:4px;width:24px;height:24px;border:0;border-radius:50%;background:rgba(255,255,255,.22);color:#fff;font-size:13px;line-height:24px;padding:0;cursor:pointer">✕</button></div>`
     : `<div class="msg ai${msgFoldCls(m)}" id="msg${i}"><div class="msg-body">${mdToHtml(m.text)}</div><div class="xz-ver-slot">${m.ver || ''}</div>${m.cont
           ? `<div class="msg-cont">${esc(L3('小智還在接著寫…', '小智还在接着写…', 'Xiaozhi is still writing…'))}</div>` : msgMoreHtml(m, i)}
         <div class="msg-actions"${m.cont ? ' hidden' : ''}>
@@ -6999,14 +7004,22 @@ function paintChat(){
         </div>${fuHtml(m, i)}</div>`).join('');
   $$('.fu-chip', log).forEach(b => b.onclick = () => sendChat(b.dataset.q));
   $$('.msg-more', log).forEach(b => b.onclick = () => msgFold(+b.dataset.i));
+  /* 收回自己的提問：連同它底下的回答一起拿掉（回答進行中不能收回） */
+  $$('.msg-undo', log).forEach(b => b.onclick = () => {
+    if (chatBusy) return; const i = +b.dataset.i; if (!chatLog[i] || chatLog[i].role !== 'user') return;
+    let j = i + 1; while (j < chatLog.length && chatLog[j].role !== 'user') j++;
+    chatLog.splice(i, j - i); paintChat();
+    toast(L3('已收回這個提問', '已收回这个提问', 'Question withdrawn'), 1800);
+  });
   $$('.msg-act', log).forEach(b => b.onclick = () => {
     const i = +b.dataset.i, m = chatLog[i];
     if (b.dataset.a === 'fav'){ toggleFav(m.text); paintChat(); }
     else if (b.dataset.a === 'del'){ chatLog.splice(i, 1); paintChat(); }
     else if (b.dataset.a === 'retry'){
       if (chatBusy) return; const q = m.retryQ; if (!q) return;
-      chatLog.splice(i, 1); if (chatLog[i - 1] && chatLog[i - 1].role === 'user' && chatLog[i - 1].text === q) chatLog.splice(i - 1, 1);
-      paintChat(); sendChat(q);
+      let fr = false;
+      chatLog.splice(i, 1); if (chatLog[i - 1] && chatLog[i - 1].role === 'user' && chatLog[i - 1].text === q){ fr = !!chatLog[i - 1].fresh; chatLog.splice(i - 1, 1); }
+      paintChat(); sendChat(q, fr);
     }
     else if (b.dataset.a === 'tts'){
       /* 再按一次就停；換一則就把上一則停掉。按下去立刻反白，不必等聲音出來 */
@@ -7713,11 +7726,11 @@ function extractReply(d){
   if (d.choices && d.choices[0] && d.choices[0].message) return d.choices[0].message.content;
   return '';
 }
-async function sendChat(text){
+async function sendChat(text, fresh){
   text = (text || '').trim(); if (!text || chatBusy) return;
   const inp = $('#chatIn'); if (inp) inp.value = '';
   const srcNow = chatSrc;                     // 這一輪的來源經文
-  chatLog.push({ role:'user', text, src:srcNow });
+  chatLog.push({ role:'user', text, src:srcNow, fresh: !!fresh });
   if (crisisHit(text)) chatLog.push({ role:'ai', text:crisisCard(), ok:true, crisis:true, src:srcNow });
   paintChat();
   chatBusy = true;
@@ -7738,7 +7751,10 @@ async function sendChat(text){
           : isZS() ? `（读者目前在读：${bname(b)} 第 ${RD.ch} 章）`
                    : `（讀者目前在讀：${bname(b)} 第 ${RD.ch} 章）`) : '')
     + chapterSys();
-  const msgs = chatLog.filter(m => m.text !== t().thinking && !m.err).slice(-12)
+  /* 從經文按「問小智」帶進來的提問＝新話題：只帶這一題，不把之前問過的金句一起送出去，
+     免得小智把舊的提問又回答一遍。追問（點追問按鈕或接著打字）才沿用這一題以後的對話。 */
+  let fromI = 0; chatLog.forEach((m, i) => { if (m.role === 'user' && m.fresh) fromI = i; });
+  const msgs = chatLog.slice(fromI).filter(m => m.text !== t().thinking && !m.err).slice(-12)
     .map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text }));
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();    // 第一則一定要是使用者
   /* Worker 冷啟動時第一次呼叫常常會失敗，退幾步再試；真的連不上就把原因寫出來。
