@@ -69,20 +69,25 @@ function el() {
 var MIX_MASTER = 0.55, MIX_DUCK = 0.3, mmCtx = null, mmGain = null;
 function mixVol(v, d) { return Math.max(0, Math.min(1, v * MIX_MASTER * (d ? MIX_DUCK : 1))); }
 function setOut(x) {
+  if (!mmGain && mmCtx !== false) initGain();
   if (mmGain) { try { mmGain.gain.value = x; } catch (e) { } return; }
   try { au.volume = x; } catch (e) { }
 }
+var MM_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function initGain() {
+  if (mmGain || mmCtx === false) return;
+  var need = MM_IOS;
+  if (!need) { try { au.volume = 0.5; need = Math.abs(au.volume - 0.5) > 0.01; au.volume = 1; } catch (e) { need = true; } }
+  if (!need) return;
   try {
-    au.volume = 0.5;
-    if (au.volume === 1) {
-      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      mmCtx = new AC(); var src = mmCtx.createMediaElementSource(au);
-      mmGain = mmCtx.createGain(); src.connect(mmGain); mmGain.connect(mmCtx.destination);
-      au.addEventListener('play', function () { try { if (mmCtx.state !== 'running') mmCtx.resume(); } catch (e) { } });
-      mmCtx.onstatechange = function () { try { if (mmCtx.state === 'suspended' && playing) mmCtx.resume(); } catch (e) { } };
-    } else au.volume = 1;
-  } catch (e) { mmCtx = null; mmGain = null; }
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) { mmCtx = false; return; }
+    mmCtx = new AC(); var src = mmCtx.createMediaElementSource(au);
+    mmGain = mmCtx.createGain(); mmGain.gain.value = mixVol(ST.vol, duck); src.connect(mmGain); mmGain.connect(mmCtx.destination);
+    try { mmCtx.resume(); } catch (e) { }
+    au.addEventListener('play', function () { try { if (mmCtx.state !== 'running') mmCtx.resume(); } catch (e) { } });
+    document.addEventListener('visibilitychange', function () { try { if (mmCtx.state !== 'running' && playing) mmCtx.resume(); } catch (e) { } });
+    mmCtx.onstatechange = function () { try { if (mmCtx.state === 'suspended' && playing) mmCtx.resume(); } catch (e) { } };
+  } catch (e) { mmCtx = false; mmGain = null; }
 }
 function applyVol() { if (!au) return; setOut(mixVol(ST.vol, duck)); }
 
