@@ -82,7 +82,7 @@ function setOut(x) {
 var MM_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function initGain(force) {
   if (mmGain || mmCtx === false) return;
-  if (MM_IOS && !force) return;   /* iPhone：只在按下朗讀（使用者手勢）時才建立，跟讀經音樂 App 一樣 */
+  if (MM_IOS) { mmCtx = false; return; }   /* v2.79.7：iPhone 不再使用 Web Audio（會讓朗讀請求逾時），朗讀時改為音樂先暫停 */   /* iPhone：只在按下朗讀（使用者手勢）時才建立，跟讀經音樂 App 一樣 */
   var need = MM_IOS;
   if (!need) { try { au.volume = 0.5; need = Math.abs(au.volume - 0.5) > 0.01; au.volume = 1; } catch (e) { need = true; } }
   if (!need) return;
