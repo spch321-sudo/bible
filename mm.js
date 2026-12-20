@@ -76,6 +76,9 @@ function setOut(x) {
 var MM_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function initGain() {
   if (mmGain || mmCtx === false) return;
+  /* v2.79.4：iPhone 上 Web Audio 會跟朗讀搶音訊通道，造成朗讀延遲或沒聲音，預設關閉（localStorage mm_gain=1 才開） */
+  var on = false; try { on = localStorage.getItem('mm_gain') === '1'; } catch (e) { }
+  if (!on) { mmCtx = false; return; }
   var need = MM_IOS;
   if (!need) { try { au.volume = 0.5; need = Math.abs(au.volume - 0.5) > 0.01; au.volume = 1; } catch (e) { need = true; } }
   if (!need) return;
