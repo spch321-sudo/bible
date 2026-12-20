@@ -60,10 +60,31 @@ function el() {
     if (ST.mode === 'auto') { if (!step(1, true)) { toastMsg(T('這個系列播完了', '这个系列播完了', 'End of this series')); } }
     paint();
   };
+  initGain();
   applyVol();
   return au;
 }
-function applyVol() { if (!au) return; try { au.volume = Math.max(0, Math.min(1, ST.vol * (duck ? 0.22 : 1))); } catch (e) { } }
+/* 音量配搭：音樂整體先壓到 0.55 倍，朗讀時再降到 0.3 倍，讓人聲清楚、音樂只在底下。
+   iPhone 的 <audio>.volume 是唯讀（永遠 1），所以改走 Web Audio 的 GainNode；其他裝置照舊用 volume。 */
+var MIX_MASTER = 0.55, MIX_DUCK = 0.3, mmCtx = null, mmGain = null;
+function mixVol(v, d) { return Math.max(0, Math.min(1, v * MIX_MASTER * (d ? MIX_DUCK : 1))); }
+function setOut(x) {
+  if (mmGain) { try { mmGain.gain.value = x; } catch (e) { } return; }
+  try { au.volume = x; } catch (e) { }
+}
+function initGain() {
+  try {
+    au.volume = 0.5;
+    if (au.volume === 1) {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      mmCtx = new AC(); var src = mmCtx.createMediaElementSource(au);
+      mmGain = mmCtx.createGain(); src.connect(mmGain); mmGain.connect(mmCtx.destination);
+      au.addEventListener('play', function () { try { if (mmCtx.state !== 'running') mmCtx.resume(); } catch (e) { } });
+      mmCtx.onstatechange = function () { try { if (mmCtx.state === 'suspended' && playing) mmCtx.resume(); } catch (e) { } };
+    } else au.volume = 1;
+  } catch (e) { mmCtx = null; mmGain = null; }
+}
+function applyVol() { if (!au) return; setOut(mixVol(ST.vol, duck)); }
 
 /* ---------- 載入／播放 ---------- */
 function load(sid, i, auto) {
@@ -127,7 +148,7 @@ function fadeOut() {
   timer.vol = setInterval(function () {
     v -= start / 15;
     if (v <= 0.01) { clearInterval(timer.vol); try { au.pause(); } catch (e) { } ST.vol = start; applyVol(); paint(); return; }
-    try { au.volume = Math.max(0, v * (duck ? 0.22 : 1)); } catch (e) { }
+    setOut(mixVol(v, duck));
   }, 1000);
 }
 
