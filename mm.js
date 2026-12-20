@@ -66,6 +66,7 @@ function el() {
 }
 /* 音量配搭：音樂整體先壓到 0.55 倍，朗讀時再降到 0.3 倍，讓人聲清楚、音樂只在底下。
    iPhone 的 <audio>.volume 是唯讀（永遠 1），所以改走 Web Audio 的 GainNode；其他裝置照舊用 volume。 */
+var duck_paused = false;
 var MIX_MASTER = 0.55, MIX_DUCK = 0.3, mmCtx = null, mmGain = null;
 function mixVol(v, d) { return Math.max(0, Math.min(1, v * MIX_MASTER * (d ? MIX_DUCK : 1))); }
 function setOut(x) {
@@ -164,7 +165,14 @@ function fadeOut() {
 setInterval(function () {
   var want = false;
   try { want = !!(typeof spk !== 'undefined' && spk && spk.on && !spk.paused); } catch (e) { }
-  if (want !== duck) { duck = want; if (!timer.vol) applyVol(); }
+  if (want !== duck) {
+    duck = want;
+    /* iPhone 的音量無法由網頁調整：朗讀時改成「音樂先暫停、朗讀完自動接回」，人聲才不會被蓋住 */
+    if (MM_IOS && !mmGain && au) {
+      if (duck && playing) { duck_paused = true; try { au.pause(); } catch (e) { } }
+      else if (!duck && duck_paused) { duck_paused = false; try { var pp = au.play(); if (pp && pp['catch']) pp['catch'](function () { }); } catch (e) { } }
+    } else if (!timer.vol) applyVol();
+  }
 }, 700);
 
 /* ---------- 畫面 ---------- */
@@ -269,7 +277,7 @@ function paintSheet(m) {
       '<div class="mm-seek"><span id="mmCur">0:00</span><input id="mmSeek" type="range" min="0" max="1000" value="0" aria-label="' + esc(T('播放進度', '播放进度', 'Progress')) + '"><span id="mmDur">--:--</span></div>' +
       '<div class="mm-ctl"><button id="mmP0" aria-label="' + esc(T('上一首', '上一首', 'Previous')) + '">⏮</button><button id="mmPP" class="pp" aria-label="' + esc(T('播放或暫停', '播放或暂停', 'Play or pause')) + '">' + (playing ? '⏸' : '▶') + '</button><button id="mmN0" aria-label="' + esc(T('下一首', '下一首', 'Next')) + '">⏭</button></div>' +
       '<div class="mm-row"><button class="mm-chip" id="mmMode">' + modeLabel() + '</button><button class="mm-chip" id="mmTimer">' + timerLabel() + '</button></div>' +
-      '<div class="mm-vol"><span>🔈</span><input id="mmVol" type="range" min="0" max="100" value="' + Math.round(ST.vol * 100) + '" aria-label="' + esc(T('音量', '音量', 'Volume')) + '"><span>🔊</span></div></div>';
+      (MM_IOS && !mmGain ? '<div class="mm-vol" style="font-size:12.5px;opacity:.75">🔈 iPhone 請用手機側邊音量鍵調整；朗讀時音樂會先暫停，讀完自動接回。</div><div style="display:none">' : '<div>') + '<div class="mm-vol"><span>🔈</span><input id="mmVol" type="range" min="0" max="100" value="' + Math.round(ST.vol * 100) + '" aria-label="' + esc(T('音量', '音量', 'Volume')) + '"><span>🔊</span></div></div></div>';
   } else {
     h += '<div class="mm-row"><button class="mm-chip" id="mmMode">' + modeLabel() + '</button><button class="mm-chip" id="mmTimer">' + timerLabel() + '</button></div>';
   }
