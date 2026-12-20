@@ -67,6 +67,9 @@ function el() {
 /* 音量配搭：音樂整體先壓到 0.55 倍，朗讀時再降到 0.3 倍，讓人聲清楚、音樂只在底下。
    iPhone 的 <audio>.volume 是唯讀（永遠 1），所以改走 Web Audio 的 GainNode；其他裝置照舊用 volume。 */
 var duck_paused = false;
+document.addEventListener('touchstart', function (e) {
+  try { if (MM_IOS && au && !mmGain && mmCtx !== false && e.target.id === 'mmVol') { initGain(true); applyVol(); } } catch (x) { }
+}, true);
 document.addEventListener('click', function (e) {
   try { if (MM_IOS && au && !au.paused && !mmGain && mmCtx !== false && e.target.closest && e.target.closest('#rdPlay')) { initGain(true); applyVol(); } } catch (x) { }
 }, true);
@@ -329,7 +332,7 @@ function open() {
     }
   };
   m.addEventListener('input', function (e) {
-    if (e.target.id === 'mmVol') { ST.vol = e.target.value / 100; applyVol(); }
+    if (e.target.id === 'mmVol') { ST.vol = e.target.value / 100; if (MM_IOS && !mmGain && mmCtx !== false && au) initGain(true); applyVol(); }
     else if (e.target.id === 'mmSeek' && au && au.duration) { e.target.setAttribute('data-d', '1'); au.currentTime = e.target.value / 1000 * au.duration; }
   });
   m.addEventListener('change', function (e) {
