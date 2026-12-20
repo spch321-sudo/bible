@@ -46,7 +46,7 @@ const TTS_SIL = 140, TTS_SILC = 140, TTS_SILE = 260, TTS_RATE = '+0%';
    到 https://www.pexels.com/api/ 免費申請（登入後按 Your API Key 就看得到），
    把那一長串貼進下面的引號裡。留空的話「從免費圖庫選」會提醒你還沒設定。 */
 const PEXELS_KEY = 'ofCQ7i2mqaEddrACvvmzdgfrpZ90Z8gVOI9D6vYVf7uxWXCCtzQbj9yR';
-const VERSION = 'v2.79.10';/* v2.11.1 小螢幕補丁：iOS Safari 的 <input type="search">／<textarea> 有自己的預設寬度（約 20 個字），
+const VERSION = 'v2.79.11';/* v2.11.1 小螢幕補丁：iOS Safari 的 <input type="search">／<textarea> 有自己的預設寬度（約 20 個字），
    放進 flex 一列時最小寬度撐不下去，把旁邊的按鈕（例如搜尋鈕）推到畫面右邊外面看不到——
    外層又設了 overflow-x:hidden，所以只看到被切掉、不能捲。解法是讓這些欄位可以縮到 0（min-width:0、
    flex-basis:0），按鈕不准被擠扁（flex:0 0 auto）；長字串（網址、英文長字）也允許換行。 */
@@ -549,7 +549,7 @@ const LANG_OPTS = [['zh','繁體中文'],['zs','简体中文'],['en','English'],
 const DEFAULTS = { lang:'zh', par:'', font:0, theme:0, flow:false, shCh:true, shV:true, hidenote:false,
                    cardTpl:'plain', cardSize:'p', cardBorder:'none', cardFs:1.45, cardFont:'auto', cardInk:'',
                    cardTop:'', cardSign:'', cardTo:'親愛的家人：平安！', cardGreet:'', photoLast:'', photoMode:'full',
-                   voice:{zh:0, zs:0, en:0, ko:0, ja:0, id:0, tl:0, my:0, vi:0, th:0, ms:0, ar:0, he:0, el:0, pt:0, fa:0, sw:0, ta:0, am:0, uk:0, bn:0, hi:0, ne:0, lo:0, ceb:0, es:0, fr:0, de:0, it:0, ru:0}, ttsAutoNext:false, ttsRate:1, beauty:true, planRemindOn:false,
+                   voice:{zh:2, zs:2, en:0, ko:0, ja:0, id:0, tl:0, my:0, vi:0, th:0, ms:0, ar:0, he:0, el:0, pt:0, fa:0, sw:0, ta:0, am:0, uk:0, bn:0, hi:0, ne:0, lo:0, ceb:0, es:0, fr:0, de:0, it:0, ru:0}, ttsAutoNext:false, ttsRate:1, beauty:true, planRemindOn:false,
                    audience:'adult', alen:'s', adepth:'auto', skbg:'none' };
 /* 「淨」鍵依序切換的四種組合：[整卷連讀?, 顯示章號?] */
 /* 「淨」鍵循環的四種常用讀法：[整卷連讀, 顯示章, 顯示節] */
@@ -566,6 +566,8 @@ function loadState(){
     state = Object.assign({}, DEFAULTS, s);
     if (!localStorage.getItem('ib_state') && window.__IB_LANG0 && I18N[window.__IB_LANG0]){ state.lang = window.__IB_LANG0; if (window.__IB_LANG_URL) setTimeout(saveState, 0); }   // 第一次開啟：沿用載入器依手機語言挑的語言
     state.voice = Object.assign({}, DEFAULTS.voice, s.voice || {});
+    /* v2.79.11：繁體、簡體預設聲音都是曉辰（一次性套用，之後使用者自己改的會保留） */
+    if (localStorage.getItem('ib_vx1') !== '1'){ state.voice.zh = 2; state.voice.zs = 2; try{ localStorage.setItem('ib_vx1', '1'); }catch(e){} setTimeout(saveState, 0); }
     if (!I18N[state.lang]) state.lang = 'zh';
     // 舊設定轉換：v1.0.4 的 mode(0分章/1純淨/2整卷)、更早的 pure 開關
     if (s.flow === undefined){
