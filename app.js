@@ -46,7 +46,7 @@ const TTS_SIL = 140, TTS_SILC = 140, TTS_SILE = 260, TTS_RATE = '+0%';
    到 https://www.pexels.com/api/ 免費申請（登入後按 Your API Key 就看得到），
    把那一長串貼進下面的引號裡。留空的話「從免費圖庫選」會提醒你還沒設定。 */
 const PEXELS_KEY = 'ofCQ7i2mqaEddrACvvmzdgfrpZ90Z8gVOI9D6vYVf7uxWXCCtzQbj9yR';
-const VERSION = 'v2.79.21';/* v2.11.1 小螢幕補丁：iOS Safari 的 <input type="search">／<textarea> 有自己的預設寬度（約 20 個字），
+const VERSION = 'v2.80.0';/* v2.11.1 小螢幕補丁：iOS Safari 的 <input type="search">／<textarea> 有自己的預設寬度（約 20 個字），
    放進 flex 一列時最小寬度撐不下去，把旁邊的按鈕（例如搜尋鈕）推到畫面右邊外面看不到——
    外層又設了 overflow-x:hidden，所以只看到被切掉、不能捲。解法是讓這些欄位可以縮到 0（min-width:0、
    flex-basis:0），按鈕不准被擠扁（flex:0 0 auto）；長字串（網址、英文長字）也允許換行。 */
@@ -1939,8 +1939,8 @@ function parTextMap(pc){
   return m;
 }
 /* 並讀譯文緊接在「這一節最後一句」之後（同一個 <p> 裡、獨立成行），所以是逐節對照 */
-function parVerseHtml(v, map){
-  return `<span class="par-tx" lang="${state.par}"${RTL_LANGS.includes(state.par) ? ' dir="rtl"' : ''}><span class="pvn">${v}</span>${esc(map[v])}</span>`;
+function parVerseHtml(v, map, bookId, cno){
+  return `<span class="par-tx" lang="${state.par}"${RTL_LANGS.includes(state.par) ? ' dir="rtl"' : ''}><span class="pvn">${v}</span>${bookId ? geoWrap(esc(map[v]), bookId, cno, +v, state.par) : esc(map[v])}</span>`;
 }
 function parCss(){
   if (document.getElementById('parcss')) return;
@@ -2033,6 +2033,20 @@ async function dlPaint(box){
   };
 }
 
+/* v2.80.0 地名連結：經文裡的地名點一下，打開「321世界地理」看位置與介紹（geo321.js；目前有繁、簡、英三種經文）。
+   字義模式、書籤模式下不加連結，免得搶走點句子的動作。 */
+const geoOn = () => state.geo !== false && !!window.GEO321;
+const geoLang = l => geoOn() && !wdMode && !bmMode && GEO321.has(l);
+function geoWrap(html, bookId, c, v, lang){
+  if (!v || !geoLang(lang)) return html;
+  try{ return GEO321.wrap(html, BOOK[bookId].i, c, v, lang); }catch(e){ return html; }
+}
+/* 對照表很小；第一次最多等 1.5 秒，等不到就先顯示經文，不擋閱讀 */
+function geoLoad(lang){
+  if (!geoLang(lang) || GEO321.ready(lang)) return null;
+  return Promise.race([new Promise(ok => GEO321.load(lang, ok)), new Promise(ok => setTimeout(ok, 1500))]);
+}
+
 const BLOCK_CLASS = { p:'prose', q1:'q1', q2:'q2', d:'dline' };
 function chapterHTML(bookId, cno, chap, withHead, parChap){
   const bm = new Set(user.marks.filter(m => m.b === bookId && m.c === cno)
@@ -2083,8 +2097,8 @@ function chapterHTML(bookId, cno, chap, withHead, parChap){
       inner += `<span class="sent" data-c="${cno}" data-p="${bi}" data-s="${f.si}" data-v="${f.v}"`
              + (o ? ` data-hl="1" data-color="${o.h.c}"${o.head ? '' : ` data-op="${o.p0}" data-os="${o.s0}"`}` : '')
              + (bm.has(k) ? ' data-bm="1"' : '')
-             + `>${markNotes(esc(f.tx))}</span>`;
-      if (parMap && f.v && (!bl2[ix + 1] || bl2[ix + 1].v !== f.v) && parLast[f.v] === bi && parMap[f.v]) inner += parVerseHtml(f.v, parMap);
+             + `>${geoWrap(markNotes(esc(f.tx)), bookId, cno, f.v, state.lang)}</span>`;
+      if (parMap && f.v && (!bl2[ix + 1] || bl2[ix + 1].v !== f.v) && parLast[f.v] === bi && parMap[f.v]) inner += parVerseHtml(f.v, parMap, bookId, cno);
       if (o && o.head && o.h.n)
         notes += `<div class="hl-note" data-c="${cno}" data-p="${bi}" data-s="${f.si}" data-color="${o.h.c}">${esc(o.h.n)}</div>`;
     });
@@ -2103,6 +2117,7 @@ async function viewReader(v, bookId, ch){
   if (!all) { v.innerHTML = `<div class="empty">讀不到 ${esc(bname(b))}</div>`; return; }
   const parAll = state.par ? await parBookData(bookId) : null;
   if (parAll) parCss();
+  await Promise.all([geoLoad(state.lang), parAll ? geoLoad(state.par) : null]);
   RD = { book:bookId, ch:ch, data:all[ch - 1], flow:flow };
   user.last = { book:bookId, ch:ch }; saveUser();
 
@@ -2121,6 +2136,7 @@ async function viewReader(v, bookId, ch){
       <button class="chtb-btn" id="rdNext" title="${esc(L3('下一章', '下一章', 'Next chapter'))}" aria-label="${esc(L3('下一章', '下一章', 'Next chapter'))}">›</button>
       <div class="chtb-spacer"></div>
       <button class="chtb-btn ${wdMode ? 'on' : ''}" id="rdWd" title="${esc(L3('原文字義：點經文的字、詞、句問小智', '原文字义：点经文的字、词、句问小智', 'Original-language meaning: tap a word or sentence and ask Xiaozhi'))}">🔍</button>
+      ${window.GEO321 && (GEO321.has(state.lang) || GEO321.has(state.par)) ? `<button class="chtb-btn ${geoOn() ? 'on' : ''}" id="rdGeo" title="${esc(L3('地名連結：點經文的地名看地圖', '地名链接：点经文的地名看地图', 'Place links: tap a place name to see the map'))}" aria-label="${esc(L3('地名連結', '地名链接', 'Place links'))}">📍</button>` : ''}
       <button class="chtb-btn ${bmMode ? 'on' : ''}" id="rdBm" title="${esc(L.bm)}">🔖</button>
       <button class="chtb-btn ${(state.flow || !state.shCh || !state.shV) ? 'on' : ''}" id="rdMode" title="${esc(L.pure)}">${esc(L3('淨', '净', '¶'))}</button>
       <button class="chtb-btn ${state.par ? 'on' : ''}" id="rdPar" title="${esc(L3('並讀譯本', '并读译本', 'Parallel version'))}">🌐</button>
@@ -2154,6 +2170,12 @@ async function viewReader(v, bookId, ch){
     const y = window.scrollY;
     render().then(() => window.scrollTo(0, y));
   };
+  { const gb = $('#rdGeo'); if (gb) gb.onclick = () => {
+    state.geo = !geoOn(); saveState();
+    toast(geoOn() ? L3('地名連結開啟：點有虛線的地名，看它在哪裡', '地名链接开启：点有虚线的地名，看它在哪里', 'Place links on: tap an underlined name to see where it is') : L3('地名連結關閉', '地名链接关闭', 'Place links off'), 2600);
+    const y = window.scrollY;
+    render().then(() => window.scrollTo(0, y));
+  }; }
   $('#rdBm').onclick   = () => {
     bmMode = !bmMode; if (bmMode) wdMode = false;
     applyChrome();
