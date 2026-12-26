@@ -46,7 +46,7 @@ const TTS_SIL = 140, TTS_SILC = 140, TTS_SILE = 260, TTS_RATE = '+0%';
    到 https://www.pexels.com/api/ 免費申請（登入後按 Your API Key 就看得到），
    把那一長串貼進下面的引號裡。留空的話「從免費圖庫選」會提醒你還沒設定。 */
 const PEXELS_KEY = 'ofCQ7i2mqaEddrACvvmzdgfrpZ90Z8gVOI9D6vYVf7uxWXCCtzQbj9yR';
-const VERSION = 'v2.79.20';/* v2.11.1 小螢幕補丁：iOS Safari 的 <input type="search">／<textarea> 有自己的預設寬度（約 20 個字），
+const VERSION = 'v2.79.21';/* v2.11.1 小螢幕補丁：iOS Safari 的 <input type="search">／<textarea> 有自己的預設寬度（約 20 個字），
    放進 flex 一列時最小寬度撐不下去，把旁邊的按鈕（例如搜尋鈕）推到畫面右邊外面看不到——
    外層又設了 overflow-x:hidden，所以只看到被切掉、不能捲。解法是讓這些欄位可以縮到 0（min-width:0、
    flex-basis:0），按鈕不准被擠扁（flex:0 0 auto）；長字串（網址、英文長字）也允許換行。 */
@@ -4444,7 +4444,7 @@ async function cardDownload(){
     const f = new File([cardBlob(cardOut)], name, { type:mime });
     if (navigator.canShare && navigator.canShare({ files:[f] })){
       toast(t().saveIOS, 5000);
-      try{ await navigator.share({ files:[f], title: t().app }); return; }
+      try{ await navigator.share({ files:[f] }); return; }
       catch(e){ if (e && e.name === 'AbortError') return; }
     }
     openHoldSave(cardOut); return;
@@ -4465,7 +4465,7 @@ async function cardShare(){
   const mime = /^data:image\/jpeg/.test(cardOut || '') ? 'image/jpeg' : 'image/png';
   const f = new File([cardBlob(cardOut)], '321bible' + (mime === 'image/jpeg' ? '.jpg' : '.png'), { type:mime });
   if (navigator.canShare && navigator.canShare({ files:[f] })){
-    try{ await navigator.share({ files:[f], title: t().app }); return; }
+    try{ await navigator.share({ files:[f] }); return; }
     catch(e){ if (e && e.name === 'AbortError') return; }
   }
   cardDownload();
@@ -4978,7 +4978,7 @@ async function shareBlob(blob, mime, kind){
   const f = new File([blob], name, { type:mime });
   if (navigator.canShare && navigator.canShare({ files:[f] })){
     if (isIOS()) toast(t().saveIOS, 5000);
-    try{ await navigator.share({ files:[f], title:t().app }); return; }
+    try{ await navigator.share({ files:[f] }); return; }
     catch(e){ if (e && e.name === 'AbortError') return; }
   }
   const u = URL.createObjectURL(blob), a = document.createElement('a');
@@ -5212,7 +5212,7 @@ async function dlRec(id){
     const f = new File([blob], name, { type:mime });
     if (navigator.canShare && navigator.canShare({ files:[f] })){
       toast(t().saveIOS, 5000);
-      try{ await navigator.share({ files:[f], title: t().app }); return; }
+      try{ await navigator.share({ files:[f] }); return; }
       catch(e){ if (e && e.name === 'AbortError') return; }
     }
   }
@@ -5227,7 +5227,7 @@ async function shareRec(id){
   const mime = (r.kind === 'video' && blob !== r.blob) ? 'video/mp4' : r.mime;
   const f = new File([blob], '321bible' + extOf(mime), { type:mime });
   if (navigator.canShare && navigator.canShare({ files:[f] })){
-    try{ await navigator.share({ files:[f], title:t().app }); return; }
+    try{ await navigator.share({ files:[f] }); return; }
     catch(e){ if (e && e.name === 'AbortError') return; }
   }
   dlRec(id);
