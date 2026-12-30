@@ -1,5 +1,5 @@
 /* =====================================================================
- * 321 App 生態系（ECO321）v1 · ES5 · eco1230i
+ * 321 App 生態系（ECO321）v1 · ES5 · eco1230j
  * 讓每個 321 App 都認得彼此：
  *   ECO321.open()                 打開「更多 321 App」面板（依類別列出全部 App，點一下就過去）
  *   ECO321.related(book, ch, cb)  這一章還有甚麼可以看：cb([{name, desc, url, icon}])
@@ -235,7 +235,7 @@
     put(); try { new MutationObserver(function () { if (!document.querySelector('.eco-foot')) put(); }).observe(document.body, { childList: true }); } catch (e) { }
   }
   function chapterUrl(book, ch) { return root() + 'bible/#/read/' + book + '/' + ch; }
-  window.ECO321 = { open: open, close: close, related: related, relatedHtml: relatedHtml, arrive: arrive, chapterUrl: chapterUrl, load: load, autoEntry: autoEntry, footEntry: footEntry, checkUpdate: checkUpdate, hubHome: hubHome, recent: recent, todayHtml: todayHtml, version: 'eco1230i' };
+  window.ECO321 = { open: open, close: close, related: related, relatedHtml: relatedHtml, arrive: arrive, chapterUrl: chapterUrl, load: load, autoEntry: autoEntry, footEntry: footEntry, checkUpdate: checkUpdate, hubHome: hubHome, recent: recent, todayHtml: todayHtml, version: 'eco1230j' };
   /* ---------- 接著上次（第三階段）----------
      每個 App 打開時在 localStorage 記一筆「我最近被用過」（eco321.recent：{ App 代號: 時間 }）。
      在總入口裡（同一個視窗、資料共用），空中團契首頁用 ECO321.todayHtml() 列出：今天要複習的、上次讀到的聖經、最近用過的 App。
@@ -280,7 +280,7 @@
     return '<a href="' + esc(href || urlOf(a)) + '">' + (ic ? '<img loading="lazy" src="' + esc(ic) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '') +
       '<span><span class="eco-t">' + esc(title) + '</span>' + (sub ? '<br><span class="eco-d">' + esc(sub) + '</span>' : '') + '</span></a>';
   }
-  function todayHtml(cb) {
+  function todayHtml(cb, always) {
     load(function (reg) {
       try {
         if (!reg) return cb('');
@@ -290,9 +290,11 @@
         if (bib && rs && rs.h && (m = String(rs.h).match(/^#\/read\/[\w]+\/(\d+)/))) h += row(bib, nm(bib), T('接著上次讀到的地方（第 ' + m[1] + ' 章）', '接着上次读到的地方（第 ' + m[1] + ' 章）', 'Continue where you left off (chapter ' + m[1] + ')'), root() + 'bible/' + rs.h);
         list = recent().slice(0, 5);
         list.forEach(function (r) { var a = byId(reg, r.id); if (a && !shown[a.id] && !(a === bib && rs && rs.h)) h += row(a, nm(a), ago(r.t)); });
-        if (!h) return cb('');
+        var has = !!h;
+        if (!h && !always) return cb('');
+        if (!h) h = '<div class="eco-d" style="padding:4px 2px 8px">' + esc(T('讀經、講義、靈修、生活操練……全部的 321 App 都在這裡。用過的 App 之後會列在這裡，方便接著上次。', '读经、讲义、灵修、生活操练……全部的 321 App 都在这里。用过的 App 之后会列在这里，方便接着上次。', 'Bible, study notes, devotions, life practice — every 321 app is here. Apps you have used will be listed here so you can pick up where you left off.')) + '</div>';
         css();
-        cb('<div class="eco-rel eco-today"><p class="eco-rt">' + esc(T('接著上次', '接着上次', 'Pick up where you left off')) + '</p>' + h +
+        cb('<div class="eco-rel eco-today"><p class="eco-rt">' + esc(has ? T('接著上次', '接着上次', 'Pick up where you left off') : T('321 App 生態系', '321 App 生态系', '321 apps')) + '</p>' + h +
           '<button type="button" class="eco-more" onclick="ECO321.open()">🧩 ' + esc(T('全部 321 App', '全部 321 App', 'All 321 apps')) + '</button></div>');
       } catch (e) { cb(''); }
     });

@@ -46,7 +46,7 @@ const TTS_SIL = 140, TTS_SILC = 140, TTS_SILE = 260, TTS_RATE = '+0%';
    到 https://www.pexels.com/api/ 免費申請（登入後按 Your API Key 就看得到），
    把那一長串貼進下面的引號裡。留空的話「從免費圖庫選」會提醒你還沒設定。 */
 const PEXELS_KEY = 'ofCQ7i2mqaEddrACvvmzdgfrpZ90Z8gVOI9D6vYVf7uxWXCCtzQbj9yR';
-const VERSION = 'v2.80.12';
+const VERSION = 'v2.80.13';
 /* 生態系面板的語言跟著 App 的介面語言 */
 window.ECO321_LANG = function(){ try{ return state.lang === 'zh' ? 'zh' : state.lang === 'zs' ? 'zs' : 'en'; }catch(e){ return 'zh'; } };/* v2.11.1 小螢幕補丁：iOS Safari 的 <input type="search">／<textarea> 有自己的預設寬度（約 20 個字），
    放進 flex 一列時最小寬度撐不下去，把旁邊的按鈕（例如搜尋鈕）推到畫面右邊外面看不到——
@@ -590,9 +590,14 @@ function loadState(){
     if (!state.alenSet && state.alen === 'mid') state.alen = 's';   // v2.77：預設改「短」（回答快）；自己點選過長度的人（alenSet）不受影響
     if (!['auto','deep','fast'].includes(state.adepth)) state.adepth = 'auto';   // v2.76：小智用哪個模型（自動／一律深入／一律快速）
     if (!['none','buddhism','folk','yiguandao','muslim','atheist'].includes(state.skbg)) state.skbg = 'none';
+    /* v2.80.13 讀者資料全家族共用：在任何一個 321 App 填過，這裡直接沿用；較新的那一份為準（與 xz2.js 的 k321.xzprofile 同一份） */
+    try{ const sh = JSON.parse(localStorage.getItem('k321.xzprofile') || 'null'); if (sh && Array.isArray(sh.profiles) && sh.profiles.length && (sh.t || 0) > (state.pft || 0)){ state.profiles = sh.profiles; state.pfIdx = sh.pfIdx || 0; state.profile = state.profiles[state.pfIdx] || state.profiles[0]; state.pft = sh.t; } }catch(e){}
   }catch(e){ state = Object.assign({}, DEFAULTS); }
 }
-function saveState(){ try{ localStorage.setItem('ib_state', JSON.stringify(state)); }catch(e){} }
+function saveState(){
+  try{ if (Array.isArray(state.profiles) && state.profiles.some(p => p && Object.keys(p).some(k => p[k]))){ let sh = null; try{ sh = JSON.parse(localStorage.getItem('k321.xzprofile') || 'null'); }catch(e){} if (!sh || JSON.stringify(sh.profiles) !== JSON.stringify(state.profiles) || (sh.pfIdx || 0) !== (state.pfIdx || 0)){ state.pft = Date.now(); localStorage.setItem('k321.xzprofile', JSON.stringify({ profiles: state.profiles, pfIdx: state.pfIdx || 0, t: state.pft })); } } }catch(e){}
+  try{ localStorage.setItem('ib_state', JSON.stringify(state)); }catch(e){}
+}
 function loadUser(){
   try{
     const u = JSON.parse(localStorage.getItem('ib_user') || '{}');
