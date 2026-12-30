@@ -1,5 +1,5 @@
 /* =====================================================================
- * 321 App 生態系（ECO321）v1 · ES5 · eco1230h
+ * 321 App 生態系（ECO321）v1 · ES5 · eco1230i
  * 讓每個 321 App 都認得彼此：
  *   ECO321.open()                 打開「更多 321 App」面板（依類別列出全部 App，點一下就過去）
  *   ECO321.related(book, ch, cb)  這一章還有甚麼可以看：cb([{name, desc, url, icon}])
@@ -235,7 +235,7 @@
     put(); try { new MutationObserver(function () { if (!document.querySelector('.eco-foot')) put(); }).observe(document.body, { childList: true }); } catch (e) { }
   }
   function chapterUrl(book, ch) { return root() + 'bible/#/read/' + book + '/' + ch; }
-  window.ECO321 = { open: open, close: close, related: related, relatedHtml: relatedHtml, arrive: arrive, chapterUrl: chapterUrl, load: load, autoEntry: autoEntry, footEntry: footEntry, checkUpdate: checkUpdate, hubHome: hubHome, recent: recent, todayHtml: todayHtml, version: 'eco1230h' };
+  window.ECO321 = { open: open, close: close, related: related, relatedHtml: relatedHtml, arrive: arrive, chapterUrl: chapterUrl, load: load, autoEntry: autoEntry, footEntry: footEntry, checkUpdate: checkUpdate, hubHome: hubHome, recent: recent, todayHtml: todayHtml, version: 'eco1230i' };
   /* ---------- 接著上次（第三階段）----------
      每個 App 打開時在 localStorage 記一筆「我最近被用過」（eco321.recent：{ App 代號: 時間 }）。
      在總入口裡（同一個視窗、資料共用），空中團契首頁用 ECO321.todayHtml() 列出：今天要複習的、上次讀到的聖經、最近用過的 App。
@@ -284,12 +284,12 @@
     load(function (reg) {
       try {
         if (!reg) return cb('');
-        var h = '', rs = null, bib = byId(reg, 'bible'), m, list;
-        dueReviews(reg).forEach(function (d) { h += row(d.a, nm(d.a), T('今天有 ' + d.n + ' 張複習卡', '今天有 ' + d.n + ' 张复习卡', d.n + ' review card' + (d.n > 1 ? 's' : '') + ' due today')); });
+        var h = '', rs = null, bib = byId(reg, 'bible'), m, list, shown = {};
+        dueReviews(reg).forEach(function (d) { shown[d.a.id] = 1; h += row(d.a, nm(d.a), T('今天有 ' + d.n + ' 張複習卡', '今天有 ' + d.n + ' 张复习卡', d.n + ' review card' + (d.n > 1 ? 's' : '') + ' due today')); });
         try { rs = JSON.parse(localStorage.getItem('ib_resume') || 'null'); } catch (e) { }
         if (bib && rs && rs.h && (m = String(rs.h).match(/^#\/read\/[\w]+\/(\d+)/))) h += row(bib, nm(bib), T('接著上次讀到的地方（第 ' + m[1] + ' 章）', '接着上次读到的地方（第 ' + m[1] + ' 章）', 'Continue where you left off (chapter ' + m[1] + ')'), root() + 'bible/' + rs.h);
         list = recent().slice(0, 5);
-        list.forEach(function (r) { var a = byId(reg, r.id); if (a && !(a === bib && rs && rs.h)) h += row(a, nm(a), ago(r.t)); });
+        list.forEach(function (r) { var a = byId(reg, r.id); if (a && !shown[a.id] && !(a === bib && rs && rs.h)) h += row(a, nm(a), ago(r.t)); });
         if (!h) return cb('');
         css();
         cb('<div class="eco-rel eco-today"><p class="eco-rt">' + esc(T('接著上次', '接着上次', 'Pick up where you left off')) + '</p>' + h +
