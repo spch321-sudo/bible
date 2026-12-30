@@ -7,7 +7,7 @@ cc=OpenCC('t2s'); R='/home/claude'
 toc=json.load(open(R+'/bible/toc.json',encoding='utf8'))
 CATS=[('daily','每日靈修','Daily devotion'),('bible','聖經','Bible'),('ot','舊約講義','Old Testament notes'),('nt','新約講義','New Testament notes'),
       ('life','生活操練','Life practice'),('gospel','福音與慕道','Gospel & seekers'),('equip','神學與裝備','Theology & training'),
-      ('serve','服事','Ministry'),('fellow','團契與小智','Fellowship & Xiaozhi'),('world','認識世界','Knowing the world')]
+      ('serve','服事','Ministry'),('fellow','團契與小智','Fellowship & Xiaozhi'),('world','認識世界','Knowing the world'),('church','教會專屬版','Church editions')]
 # (repo, 類別, 名稱, English, 一句話, English 一句話)
 APPS=[
  ('chendu321','daily','晨讀321','321 Morning Devotion','每天一課，落實 321 理念','One lesson a day on living out 321'),
@@ -35,6 +35,8 @@ APPS=[
  ('321lovelife','life','321戀愛生活','321 Dating Life','五十二週戀愛生活操練','52 weeks of dating life practice'),
  ('321couples','life','321夫妻成長營','321 Couples Growth Camp','夫妻一起成長的營會手冊','A camp handbook for couples growing together'),
  ('321marriage-win','life','321婚姻得勝者','321 Marriage Overcomers','二人成為一體','The two shall become one'),
+ ('321couples-together','life','321夫妻同行','321 Couples Together','夫妻同樂會之後的八週跟進','Eight weeks of follow-up after the couples gathering'),
+ ('321couple-camp','life','321夫妻成長營（營會版）','321 Couples Growth Camp (camp edition)','夫妻成長營的營會用版本','The edition used at the couples camp'),
  ('321parenting','life','321親子同行','321 Parenting Together','父母與孩子一起走','Parents and children walking together'),
  ('321overcomer','life','321得勝者','321 Overcomers','無己覺醒，成為得勝者','Awakening to selflessness'),
  ('321seekerlife','gospel','321慕道生活','321 Seeker Life','給慕道朋友的五十二週','52 weeks for those exploring faith'),
@@ -45,6 +47,7 @@ APPS=[
  ('321theology','equip','321學神神學（一）','321 Theology I','系統神學第一冊','Systematic theology, volume one'),
  ('321theology2','equip','321學神神學（二）','321 Theology II','系統神學第二冊','Systematic theology, volume two'),
  ('321theology3','equip','321學神神學（三）','321 Theology III','系統神學第三冊','Systematic theology, volume three'),
+ ('321theology-parts','equip','321學神神學・二十部書架','321 Theology: the 20-part shelf','學神神學分成二十部，一部一部讀','Theology in twenty parts, one at a time'),
  ('321seminary','equip','321學神院','321 Seminary','課程、學習小家與學習紀錄','Courses, study groups and records'),
  ('321student','equip','321學神院學員','321 Seminary: Student','學員手冊','Handbook for students'),
  ('321leader','equip','321學神院小家長','321 Seminary: Group Leader','小家長手冊','Handbook for group leaders'),
@@ -68,6 +71,12 @@ APPS=[
  ('321lifehistory','world','321生活文明史','321 History of Daily Life','食衣住行育樂的故事','The story of food, clothing, shelter and more'),
  ('321universe','world','321認識宇宙','321 Knowing the Universe','諸天述說神的榮耀','The heavens declare the glory of God'),
  ('321language','world','語言學習通','Language Learning','學語言的小幫手','A helper for learning languages'),
+ ('TWFC','church','挹芬結果','Bearing Fruit (TWFC)','十二課認識貴格會','Twelve lessons on the Friends Church'),
+ ('321Xinpu','church','新埔家','Xinpu Home','貴格會新埔教會的專屬 App','The app of Xinpu Friends Church'),
+ ('321planner-twfc','church','321每日得勝（台灣貴格會聯會版）','321 Daily Victory (TWFC edition)','每日靈修與計畫','Daily devotion and planning'),
+ ('321planner-xinpu','church','321每日得勝（新埔教會版）','321 Daily Victory (Xinpu edition)','每日靈修與計畫','Daily devotion and planning'),
+ ('321healthylife-twfc','church','321健康新生活（台灣貴格會聯會版）','321 Healthy Life (TWFC edition)','NEW START 八大健康原則','The eight NEW START principles of health'),
+ ('321HealthyLife_SP','church','321健康新生活（SP 版）','321 Healthy Life (SP edition)','NEW START 八大健康原則','The eight NEW START principles of health'),
 ]
 SPECIAL={'Mark':'321mark','Romans':'321romans','Revelation':'321revelation','1Peter':'321-1pe','Nahum':'321nahum'}
 def icon_of(repo):
@@ -99,6 +108,7 @@ for d in os.listdir(R):
 apps=[];books={};miss=[]
 for repo,cat,zh,en,dz,de in APPS:
     apps.append({'id':repo,'cat':cat,'zh':zh,'zs':cc.convert(zh),'en':en,'d':{'zh':dz,'zs':cc.convert(dz),'en':de},'icon':icon_of(repo)})
+    if repo=='321theology-parts': apps[-1]['icon']='../321theology/icon-192.png'   # 這個 App 自己沒有圖示，借用學神神學的
     if not apps[-1]['icon']: miss.append(repo)
 for b in toc:
     repo=SPECIAL.get(b['id']) or name2repo.get(b['zh']) or name2repo.get(b['zs'])
