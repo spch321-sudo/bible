@@ -46,7 +46,9 @@ const TTS_SIL = 140, TTS_SILC = 140, TTS_SILE = 260, TTS_RATE = '+0%';
    到 https://www.pexels.com/api/ 免費申請（登入後按 Your API Key 就看得到），
    把那一長串貼進下面的引號裡。留空的話「從免費圖庫選」會提醒你還沒設定。 */
 const PEXELS_KEY = 'ofCQ7i2mqaEddrACvvmzdgfrpZ90Z8gVOI9D6vYVf7uxWXCCtzQbj9yR';
-const VERSION = 'v2.80.1';/* v2.11.1 小螢幕補丁：iOS Safari 的 <input type="search">／<textarea> 有自己的預設寬度（約 20 個字），
+const VERSION = 'v2.80.2';
+/* 生態系面板的語言跟著 App 的介面語言 */
+window.ECO321_LANG = function(){ try{ return state.lang === 'zh' ? 'zh' : state.lang === 'zs' ? 'zs' : 'en'; }catch(e){ return 'zh'; } };/* v2.11.1 小螢幕補丁：iOS Safari 的 <input type="search">／<textarea> 有自己的預設寬度（約 20 個字），
    放進 flex 一列時最小寬度撐不下去，把旁邊的按鈕（例如搜尋鈕）推到畫面右邊外面看不到——
    外層又設了 overflow-x:hidden，所以只看到被切掉、不能捲。解法是讓這些欄位可以縮到 0（min-width:0、
    flex-basis:0），按鈕不准被擠扁（flex:0 0 auto）；長字串（網址、英文長字）也允許換行。 */
@@ -2161,7 +2163,10 @@ async function viewReader(v, bookId, ch){
       <button class="btn primary" id="fNext">${esc(flow ? L.nextBk : L.next)}</button>
     </div>
     ${flow ? '' : `<button class="btn block" id="fPlay" style="margin-top:10px">🎯 ${esc(L3('考考我這一章：猜謎與測驗', '考考我这一章：猜谜与测验', 'Quiz me on this chapter'))}</button>`}
+    ${flow ? '' : '<div id="ecoRel"></div>'}
     <div class="readend" id="readEnd"></div>`;
+  /* v2.80.2 生態系：這一章還有（該卷講義直接到這一章、概論、導讀、讀經音樂）；eco321.js 沒載到就不顯示 */
+  try{ if (!flow && window.ECO321){ const c0 = +ch; ECO321.relatedHtml(bookId, c0, h => { const e = $('#ecoRel'); if (e && RD.book === bookId && +RD.ch === c0) e.innerHTML = h; }); } }catch(e){}
   { const fp = $('#fPlay'); if (fp) fp.onclick = () => { plSrc = 'cur'; PL = null; go('#/play'); }; }
 
   $('#rdToc').onclick  = () => go('#/books/' + bookId);
@@ -8333,6 +8338,8 @@ async function viewMe(v){
         <div class="s">${esc(CRT('crTile_d'))}</div></div><div class="chev">›</div></div>
       <a class="rowlink" href="#/plan"><div class="meta"><div class="t">${esc(L.plan)}</div>
         <div class="s">${user.plan.active ? esc(L.progress) : esc(L.planEmpty)}</div></div><div class="chev">›</div></a>
+      <div class="rowlink" id="ecoRow" onclick="try{ECO321.open()}catch(e){}"><div class="meta"><div class="t">🧩 ${esc(L3('更多 321 App', '更多 321 App', 'More 321 apps'))}</div>
+        <div class="s">${esc(L3('講義、靈修、生活操練、神學……全部 321 App 都在這裡', '讲义、灵修、生活操练、神学……全部 321 App 都在这里', 'Notes, devotions, life practice, theology — every 321 app in one place'))}</div></div><div class="chev">›</div></div>
     </div>
 
     <div class="section-title">${esc(L.diag)}</div>
