@@ -72,10 +72,10 @@ APPS=[
  ('321language','world','語言學習通','Language Learning','學語言的小幫手','A helper for learning languages'),
 # 主耀 2026-12-30：先不要加入　('TWFC','church','挹芬結果','Bearing Fruit (TWFC)','十二課認識貴格會','Twelve lessons on the Friends Church'),
 # 主耀 2026-12-30：先不要加入　('321Xinpu','church','新埔家','Xinpu Home','貴格會新埔教會的專屬 App','The app of Xinpu Friends Church'),
- ('321planner-twfc','church','321每日得勝（台灣貴格會聯會版）','321 Daily Victory (TWFC edition)','每日靈修與計畫','Daily devotion and planning'),
- ('321planner-xinpu','church','321每日得勝（新埔教會版）','321 Daily Victory (Xinpu edition)','每日靈修與計畫','Daily devotion and planning'),
- ('321healthylife-twfc','church','321健康新生活（台灣貴格會聯會版）','321 Healthy Life (TWFC edition)','NEW START 八大健康原則','The eight NEW START principles of health'),
- ('321HealthyLife_SP','church','321健康新生活（新埔教會版）','321 Healthy Life (Xinpu edition)','NEW START 八大健康原則','The eight NEW START principles of health'),
+# 主耀 2026-12-30：教會專屬版先不要加入　('321planner-twfc','church','321每日得勝（台灣貴格會聯會版）','321 Daily Victory (TWFC edition)','每日靈修與計畫','Daily devotion and planning'),
+# 主耀 2026-12-30：教會專屬版先不要加入　('321planner-xinpu','church','321每日得勝（新埔教會版）','321 Daily Victory (Xinpu edition)','每日靈修與計畫','Daily devotion and planning'),
+# 主耀 2026-12-30：教會專屬版先不要加入　('321healthylife-twfc','church','321健康新生活（台灣貴格會聯會版）','321 Healthy Life (TWFC edition)','NEW START 八大健康原則','The eight NEW START principles of health'),
+# 主耀 2026-12-30：教會專屬版先不要加入　('321HealthyLife_SP','church','321健康新生活（新埔教會版）','321 Healthy Life (Xinpu edition)','NEW START 八大健康原則','The eight NEW START principles of health'),
 ]
 SPECIAL={'Mark':'321mark','Romans':'321romans','Revelation':'321revelation','1Peter':'321-1pe','Nahum':'321nahum'}
 def icon_of(repo):
