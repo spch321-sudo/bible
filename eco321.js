@@ -1,5 +1,5 @@
 /* =====================================================================
- * 321 App 生態系（ECO321）v1 · ES5 · eco1230b
+ * 321 App 生態系（ECO321）v1 · ES5 · eco1230c
  * 讓每個 321 App 都認得彼此：
  *   ECO321.open()                 打開「更多 321 App」面板（依類別列出全部 App，點一下就過去）
  *   ECO321.related(book, ch, cb)  這一章還有甚麼可以看：cb([{name, desc, url, icon}])
@@ -7,6 +7,7 @@
  *   ECO321.arrive(fn)             別的 App 用「#ch=3」連過來時，呼叫 fn(3)（講義用）
  *   ECO321.chapterUrl(book, ch)   互動聖經某一章的網址
  *   <script src="eco321.js" data-auto>  不必改 App 的程式：自動在設定頁「檢查更新」按鈕下面放一顆「🧩 更多 321 App」
+ *   <script src="eco321.js" data-auto="foot">  沒有「檢查更新」的 App：在頁面最底下放一行「🧩 更多 321 App」小連結
  * 總表只有一份：bible/apps321.json（新增 App 改那一份就好）；本檔可以原樣複製到任何 App。
  * 壞了不影響宿主：全部包在 try 裡，總表抓不到就用上次存的那一份。
  * ===================================================================== */
@@ -14,7 +15,7 @@
   'use strict';
   if (window.ECO321) return;
   var LS = 'eco321.reg.v1', REG = null, loading = null, autoLang = '';
-  var AUTO = false; try { AUTO = !!(document.currentScript && document.currentScript.hasAttribute('data-auto')); } catch (e) { }
+  var AUTO = false, FOOT = false; try { AUTO = !!(document.currentScript && document.currentScript.hasAttribute('data-auto')); FOOT = AUTO && document.currentScript.getAttribute('data-auto') === 'foot'; } catch (e) { }
   function root() {
     if (window.ECO321_BASE) return window.ECO321_BASE;                       /* 測試或特殊網域可自訂 */
     if (/github\.io$/.test(location.hostname)) return '/';
@@ -171,7 +172,23 @@
     try { new MutationObserver(kick).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
     window.addEventListener('hashchange', kick); document.addEventListener('click', kick, true); kick();
   }
+  /* 頁尾入口（data-auto="foot"）：頁面最底下一行小連結，捲到底才看得到，不擋內容 */
+  function footEntry() {
+    var put = function () {
+      try {
+        if (document.querySelector('.eco-foot')) return;
+        var w = document.createElement('div'); w.className = 'eco-foot';
+        w.style.cssText = 'clear:both;text-align:center;padding:22px 12px calc(104px + env(safe-area-inset-bottom));font-size:15.5px;line-height:1.5';
+        var n = document.createElement('button'); n.type = 'button';
+        n.style.cssText = 'font:inherit;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.5);border-radius:999px;padding:9px 18px;opacity:.85';
+        n.textContent = '🧩 ' + T('更多 321 App', '更多 321 App', 'More 321 apps');
+        n.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); n.textContent = '🧩 ' + T('更多 321 App', '更多 321 App', 'More 321 apps'); open(); });
+        w.appendChild(n); document.body.appendChild(w);
+      } catch (e) { }
+    };
+    put(); try { new MutationObserver(function () { if (!document.querySelector('.eco-foot')) put(); }).observe(document.body, { childList: true }); } catch (e) { }
+  }
   function chapterUrl(book, ch) { return root() + 'bible/#/read/' + book + '/' + ch; }
-  window.ECO321 = { open: open, close: close, related: related, relatedHtml: relatedHtml, arrive: arrive, chapterUrl: chapterUrl, load: load, autoEntry: autoEntry, version: 'eco1230b' };
-  if (AUTO) { if (document.body) autoEntry(); else document.addEventListener('DOMContentLoaded', autoEntry); }
+  window.ECO321 = { open: open, close: close, related: related, relatedHtml: relatedHtml, arrive: arrive, chapterUrl: chapterUrl, load: load, autoEntry: autoEntry, footEntry: footEntry, version: 'eco1230c' };
+  if (AUTO) { var go0 = FOOT ? footEntry : autoEntry; if (document.body) go0(); else document.addEventListener('DOMContentLoaded', go0); }
 })();
