@@ -13,11 +13,26 @@ PATH = [
  ('disc', '門徒', '门徒', 'Disciple', '深入聖經，在生活各方面操練', '深入圣经，在生活各方面操练', 'Go deep in Scripture and practise it in every part of life',
   ['321ot', '321devotion', '321-O.T.overview', '321N.T.overview', '321life', '321familylife', '321marriagelife', '321worklife', '321churchlife', '321sociallife', '321lovelife', '321overcomer'], ['ot', 'nt']),
  ('serve', '同工', '同工', 'Co-worker', '裝備真理，學習服事', '装备真理，学习服事', 'Be equipped in truth and learn to serve',
-  ['321theology', '321theology2', '321theology3', '321theology-parts', '321care', '321pray', '321shepherd', '321mission', '321preaching', '321parents'], []),
+  ['321theology', '321theology2', '321theology3', '321theology-parts', '321care', '321pray', '321shepherd', '321mission', '321preaching', '321parents'],['theo']),
  ('lead', '領袖', '领袖', 'Leader', '帶領小組與團隊，建造教會', '带领小组与团队，建造教会', 'Lead groups and teams and build up the church',
   ['321leadership', '235leader', '321seminary', '321leader', '321assistant', '321head', '321helper'], []),
 ]
+# 321學神神學・二十部（321theology-parts/pNN，每一部是獨立的 App；主耀 2026-12-30：也要加入）
+PARTS = [('神學導論', '神学导论', 'Prolegomena'), ('聖經論', '圣经论', 'Bibliology'), ('釋經學', '释经学', 'Hermeneutics'), ('聖約論', '圣约论', 'Covenant Theology'),
+         ('神論', '神论', 'Theology Proper'), ('三一神論', '三一神论', 'The Trinity'), ('創造論與護理論', '创造论与护理论', 'Creation and Providence'), ('人論', '人论', 'Anthropology'),
+         ('罪論', '罪论', 'Hamartiology'), ('苦難神學', '苦难神学', 'Theology of Suffering'), ('基督論', '基督论', 'Christology'), ('救恩論', '救恩论', 'Soteriology'),
+         ('屬靈操練', '属灵操练', 'Spiritual Disciplines'), ('聖靈論', '圣灵论', 'Pneumatology'), ('教會論', '教会论', 'Ecclesiology'), ('基督教倫理', '基督教伦理', 'Christian Ethics'),
+         ('華人處境神學', '华人处境神学', 'Chinese Contextual Theology'), ('神國論', '神国论', 'The Kingdom of God'), ('末世論', '末世论', 'Eschatology'), ('無己', '无己', 'Selflessness')]
+def add_parts(out):
+    out['apps'] = [a for a in out['apps'] if a.get('cat') != 'theo']
+    out['cats'] = [c for c in out['cats'] if c['id'] != 'theo']
+    i = next((k for k, c in enumerate(out['cats']) if c['id'] == 'equip'), len(out['cats']) - 1)
+    out['cats'].insert(i + 1, {'id': 'theo', 'zh': '學神神學・二十部', 'zs': '学神神学・二十部', 'en': 'Theology in twenty parts', 'grid': True})
+    for n, (zh, zs, en) in enumerate(PARTS, 1):
+        out['apps'].append({'id': '321theology-parts/p%02d' % n, 'cat': 'theo', 'zh': '%02d %s' % (n, zh), 'zs': '%02d %s' % (n, zs), 'en': '%02d %s' % (n, en), 'icon': 'icon-192.png',
+                            'pre': {'zh': '學神神學', 'zs': '学神神学', 'en': 'Theology'}})   # pre：在「接著上次」這種單獨出現的地方加在名稱前面
 def add(out, toc):
+    add_parts(out)
     ids = {a['id'] for a in out['apps']}
     out['path'] = [{'id': i, 'zh': z, 'zs': s, 'en': e, 'd': {'zh': dz, 'zs': ds, 'en': de}, 'apps': [x for x in ap if x in ids], 'cats': ct}
                    for i, z, s, e, dz, ds, de, ap, ct in PATH]
