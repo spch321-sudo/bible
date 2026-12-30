@@ -1,5 +1,5 @@
 /* =====================================================================
- * 321 App 生態系（ECO321）v1 · ES5 · eco1230f
+ * 321 App 生態系（ECO321）v1 · ES5 · eco1230g
  * 讓每個 321 App 都認得彼此：
  *   ECO321.open()                 打開「更多 321 App」面板（依類別列出全部 App，點一下就過去）
  *   ECO321.related(book, ch, cb)  這一章還有甚麼可以看：cb([{name, desc, url, icon}])
@@ -235,11 +235,11 @@
     put(); try { new MutationObserver(function () { if (!document.querySelector('.eco-foot')) put(); }).observe(document.body, { childList: true }); } catch (e) { }
   }
   function chapterUrl(book, ch) { return root() + 'bible/#/read/' + book + '/' + ch; }
-  window.ECO321 = { open: open, close: close, related: related, relatedHtml: relatedHtml, arrive: arrive, chapterUrl: chapterUrl, load: load, autoEntry: autoEntry, footEntry: footEntry, checkUpdate: checkUpdate, hubHome: hubHome, version: 'eco1230f' };
+  window.ECO321 = { open: open, close: close, related: related, relatedHtml: relatedHtml, arrive: arrive, chapterUrl: chapterUrl, load: load, autoEntry: autoEntry, footEntry: footEntry, checkUpdate: checkUpdate, hubHome: hubHome, version: 'eco1230g' };
   /* ---------- 總入口（第二階段試作）----------
      從總入口 App 進來時（總入口在 sessionStorage 放 hub321=1 與 hub321.url），畫面左下角放一顆「⌂」回入口。
-     不是從總入口進來的（各自加到主畫面的 App、一般瀏覽器）完全不受影響。 */
-  function hubUrl() { try { if (sessionStorage.getItem('hub321') !== '1') return ''; var u = sessionStorage.getItem('hub321.url') || ''; return (/^\/[^\/]/.test(u) && location.pathname.indexOf(u.replace(/[^\/]*$/, '')) !== 0) ? u : ''; } catch (e) { return ''; } }
+     不是從總入口進來的（各自加到主畫面的 App、一般瀏覽器）完全不受影響；被嵌在別的頁面裡（iframe）時也不顯示。 */
+  function hubUrl() { try { if (window.top !== window.self) return ''; if (sessionStorage.getItem('hub321') !== '1') return ''; var u = sessionStorage.getItem('hub321.url') || ''; return (/^\/[^\/]/.test(u) && location.pathname.indexOf(u.replace(/[^\/]*$/, '')) !== 0) ? u : ''; } catch (e) { return ''; } }
   function hubHome() {
     try {
       var u = hubUrl(); if (!u || document.getElementById('eco-hub')) return;
