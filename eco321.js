@@ -1,5 +1,5 @@
 /* =====================================================================
- * 321 App 生態系（ECO321）v1 · ES5 · eco1230j
+ * 321 App 生態系（ECO321）v1 · ES5 · eco1230k
  * 讓每個 321 App 都認得彼此：
  *   ECO321.open()                 打開「更多 321 App」面板（依類別列出全部 App，點一下就過去）
  *   ECO321.related(book, ch, cb)  這一章還有甚麼可以看：cb([{name, desc, url, icon}])
@@ -65,6 +65,7 @@
       '#eco321 .eco-none{padding:24px 8px;color:#5d665f;text-align:center}' +
       '@media (prefers-color-scheme:dark){#eco321 .eco-sh{background:#1d211e;color:#e8e6dd}#eco321 .eco-hd{border-color:#343a35}#eco321 .eco-x,#eco321 .eco-q{background:#262b27;border-color:#444b45}#eco321 h4{color:#c9b673}#eco321 .eco-d{color:#a7aea8}#eco321 .eco-it:active{background:#2b312c}}' +
       '.eco-rel{margin:14px 0;padding:14px 16px;border-radius:14px;border:1px solid rgba(128,128,128,.3);font-size:16.5px;line-height:1.55}.eco-rel .eco-rt{font-size:14px;letter-spacing:.08em;opacity:.7;margin:0 0 6px}' +
+      '.eco-rel .eco-row{display:flex;align-items:center}.eco-rel .eco-row a{flex:1;min-width:0}.eco-rel .eco-del{font:inherit;font-size:17px;flex:0 0 42px;width:42px;height:42px;border:0;background:transparent;color:inherit;opacity:.5;-webkit-tap-highlight-color:transparent}' +
       '.eco-rel a{display:flex;align-items:center;gap:11px;padding:8px 2px;text-decoration:none;color:inherit}.eco-rel img{width:38px;height:38px;border-radius:9px;flex:0 0 38px;object-fit:cover}.eco-rel .eco-t{font-weight:700}.eco-rel .eco-d{font-size:14px;opacity:.75}.eco-rel .eco-more{display:block;margin-top:6px;font:inherit;font-size:15.5px;padding:9px 14px;border-radius:999px;border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit}';
     document.head.appendChild(st);
   }
@@ -235,7 +236,7 @@
     put(); try { new MutationObserver(function () { if (!document.querySelector('.eco-foot')) put(); }).observe(document.body, { childList: true }); } catch (e) { }
   }
   function chapterUrl(book, ch) { return root() + 'bible/#/read/' + book + '/' + ch; }
-  window.ECO321 = { open: open, close: close, related: related, relatedHtml: relatedHtml, arrive: arrive, chapterUrl: chapterUrl, load: load, autoEntry: autoEntry, footEntry: footEntry, checkUpdate: checkUpdate, hubHome: hubHome, recent: recent, todayHtml: todayHtml, version: 'eco1230j' };
+  window.ECO321 = { open: open, close: close, related: related, relatedHtml: relatedHtml, arrive: arrive, chapterUrl: chapterUrl, load: load, autoEntry: autoEntry, footEntry: footEntry, checkUpdate: checkUpdate, hubHome: hubHome, recent: recent, todayHtml: todayHtml, todayDrop: todayDrop, version: 'eco1230k' };
   /* ---------- 接著上次（第三階段）----------
      每個 App 打開時在 localStorage 記一筆「我最近被用過」（eco321.recent：{ App 代號: 時間 }）。
      在總入口裡（同一個視窗、資料共用），空中團契首頁用 ECO321.todayHtml() 列出：今天要複習的、上次讀到的聖經、最近用過的 App。
@@ -275,21 +276,40 @@
     return out;
   }
   function byId(reg, id) { var i; id = String(id).toLowerCase(); for (i = 0; i < reg.apps.length; i++) if (reg.apps[i].id.toLowerCase() === id) return reg.apps[i]; return null; }
-  function row(a, title, sub, href) {
+  var todayAlways = false;
+  function hideMap() { try { var o = JSON.parse(localStorage.getItem('eco321.hide') || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
+  /* 從「接著上次」拿掉一列：最近用過的 → 刪掉那筆紀錄；聖經閱讀位置 → 刪掉位置；複習卡 → 今天先不顯示（卡片本身不動） */
+  function todayDrop(kind, id, el) {
+    try {
+      var o;
+      if (kind === 'r') { o = recentMap(); delete o[id]; localStorage.setItem(RK, JSON.stringify(o)); }
+      else if (kind === 'b') { localStorage.removeItem('ib_resume'); o = recentMap(); delete o.bible; localStorage.setItem(RK, JSON.stringify(o)); }
+      else if (kind === 'd') { o = hideMap(); o[id] = today8(); localStorage.setItem('eco321.hide', JSON.stringify(o)); o = recentMap(); delete o[id]; localStorage.setItem(RK, JSON.stringify(o)); }
+    } catch (e) { }
+    try {
+      var box = el; while (box && !(box.className && String(box.className).indexOf('eco-today') >= 0)) box = box.parentNode;
+      var host = box && box.parentNode; if (!host) return;
+      todayHtml(function (h) { try { host.innerHTML = h || ''; } catch (e) { } }, todayAlways);
+    } catch (e) { }
+  }
+  function row(a, title, sub, href, kind) {
     var ic = iconOf(a);
-    return '<a href="' + esc(href || urlOf(a)) + '">' + (ic ? '<img loading="lazy" src="' + esc(ic) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '') +
-      '<span><span class="eco-t">' + esc(title) + '</span>' + (sub ? '<br><span class="eco-d">' + esc(sub) + '</span>' : '') + '</span></a>';
+    return '<div class="eco-row"><a href=""' + esc(href || urlOf(a)) + '">' + (ic ? '<img loading="lazy" src="' + esc(ic) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '') +
+      '<span><span class="eco-t">' + esc(title) + '</span>' + (sub ? '<br><span class="eco-d">' + esc(sub) + '</span>' : '') + '</span></a>' +
+      (kind ? '<button type="button" class="eco-del" aria-label="' + esc(T('從這裡移除', '从这里移除', 'Remove from this list')) + '" onclick="ECO321.todayDrop(\'' + kind + '\',\'' + esc(a.id) + '\',this)">✕</button>' : '') + '</div>';
   }
   function todayHtml(cb, always) {
+    todayAlways = !!always;
     load(function (reg) {
       try {
         if (!reg) return cb('');
         var h = '', rs = null, bib = byId(reg, 'bible'), m, list, shown = {};
-        dueReviews(reg).forEach(function (d) { shown[d.a.id] = 1; h += row(d.a, nm(d.a), T('今天有 ' + d.n + ' 張複習卡', '今天有 ' + d.n + ' 张复习卡', d.n + ' review card' + (d.n > 1 ? 's' : '') + ' due today')); });
+        var hid = hideMap(), td = today8();
+        dueReviews(reg).forEach(function (d) { if (hid[d.a.id] === td) return; shown[d.a.id] = 1; h += row(d.a, nm(d.a), T('今天有 ' + d.n + ' 張複習卡', '今天有 ' + d.n + ' 张复习卡', d.n + ' review card' + (d.n > 1 ? 's' : '') + ' due today'), '', 'd'); });
         try { rs = JSON.parse(localStorage.getItem('ib_resume') || 'null'); } catch (e) { }
-        if (bib && rs && rs.h && (m = String(rs.h).match(/^#\/read\/[\w]+\/(\d+)/))) h += row(bib, nm(bib), T('接著上次讀到的地方（第 ' + m[1] + ' 章）', '接着上次读到的地方（第 ' + m[1] + ' 章）', 'Continue where you left off (chapter ' + m[1] + ')'), root() + 'bible/' + rs.h);
+        if (bib && rs && rs.h && (m = String(rs.h).match(/^#\/read\/[\w]+\/(\d+)/))) h += row(bib, nm(bib), T('接著上次讀到的地方（第 ' + m[1] + ' 章）', '接着上次读到的地方（第 ' + m[1] + ' 章）', 'Continue where you left off (chapter ' + m[1] + ')'), root() + 'bible/' + rs.h, 'b');
         list = recent().slice(0, 5);
-        list.forEach(function (r) { var a = byId(reg, r.id); if (a && !shown[a.id] && !(a === bib && rs && rs.h)) h += row(a, nm(a), ago(r.t)); });
+        list.forEach(function (r) { var a = byId(reg, r.id); if (a && !shown[a.id] && !(a === bib && rs && rs.h)) h += row(a, nm(a), ago(r.t), '', 'r'); });
         var has = !!h;
         if (!h && !always) return cb('');
         if (!h) h = '<div class="eco-d" style="padding:4px 2px 8px">' + esc(T('讀經、講義、靈修、生活操練……全部的 321 App 都在這裡。用過的 App 之後會列在這裡，方便接著上次。', '读经、讲义、灵修、生活操练……全部的 321 App 都在这里。用过的 App 之后会列在这里，方便接着上次。', 'Bible, study notes, devotions, life practice — every 321 app is here. Apps you have used will be listed here so you can pick up where you left off.')) + '</div>';
