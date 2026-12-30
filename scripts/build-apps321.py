@@ -36,7 +36,6 @@ APPS=[
  ('321couples','life','321夫妻成長營','321 Couples Growth Camp','夫妻一起成長的營會手冊','A camp handbook for couples growing together'),
  ('321marriage-win','life','321婚姻得勝者','321 Marriage Overcomers','二人成為一體','The two shall become one'),
  ('321couples-together','life','321夫妻同行','321 Couples Together','夫妻同樂會之後的八週跟進','Eight weeks of follow-up after the couples gathering'),
- ('321couple-camp','life','321夫妻成長營（營會版）','321 Couples Growth Camp (camp edition)','夫妻成長營的營會用版本','The edition used at the couples camp'),
  ('321parenting','life','321親子同行','321 Parenting Together','父母與孩子一起走','Parents and children walking together'),
  ('321overcomer','life','321得勝者','321 Overcomers','無己覺醒，成為得勝者','Awakening to selflessness'),
  ('321seekerlife','gospel','321慕道生活','321 Seeker Life','給慕道朋友的五十二週','52 weeks for those exploring faith'),
@@ -76,7 +75,7 @@ APPS=[
  ('321planner-twfc','church','321每日得勝（台灣貴格會聯會版）','321 Daily Victory (TWFC edition)','每日靈修與計畫','Daily devotion and planning'),
  ('321planner-xinpu','church','321每日得勝（新埔教會版）','321 Daily Victory (Xinpu edition)','每日靈修與計畫','Daily devotion and planning'),
  ('321healthylife-twfc','church','321健康新生活（台灣貴格會聯會版）','321 Healthy Life (TWFC edition)','NEW START 八大健康原則','The eight NEW START principles of health'),
- ('321HealthyLife_SP','church','321健康新生活（SP 版）','321 Healthy Life (SP edition)','NEW START 八大健康原則','The eight NEW START principles of health'),
+ ('321HealthyLife_SP','church','321健康新生活（新埔教會版）','321 Healthy Life (Xinpu edition)','NEW START 八大健康原則','The eight NEW START principles of health'),
 ]
 SPECIAL={'Mark':'321mark','Romans':'321romans','Revelation':'321revelation','1Peter':'321-1pe','Nahum':'321nahum'}
 def icon_of(repo):

@@ -1,18 +1,20 @@
 /* =====================================================================
- * 321 App 生態系（ECO321）v1 · ES5 · eco1230
+ * 321 App 生態系（ECO321）v1 · ES5 · eco1230b
  * 讓每個 321 App 都認得彼此：
  *   ECO321.open()                 打開「更多 321 App」面板（依類別列出全部 App，點一下就過去）
  *   ECO321.related(book, ch, cb)  這一章還有甚麼可以看：cb([{name, desc, url, icon}])
  *   ECO321.relatedHtml(book, ch, cb)  同上，直接給一張卡片的 HTML
  *   ECO321.arrive(fn)             別的 App 用「#ch=3」連過來時，呼叫 fn(3)（講義用）
  *   ECO321.chapterUrl(book, ch)   互動聖經某一章的網址
+ *   <script src="eco321.js" data-auto>  不必改 App 的程式：自動在設定頁「檢查更新」按鈕下面放一顆「🧩 更多 321 App」
  * 總表只有一份：bible/apps321.json（新增 App 改那一份就好）；本檔可以原樣複製到任何 App。
  * 壞了不影響宿主：全部包在 try 裡，總表抓不到就用上次存的那一份。
  * ===================================================================== */
 (function () {
   'use strict';
   if (window.ECO321) return;
-  var LS = 'eco321.reg.v1', REG = null, loading = null;
+  var LS = 'eco321.reg.v1', REG = null, loading = null, autoLang = '';
+  var AUTO = false; try { AUTO = !!(document.currentScript && document.currentScript.hasAttribute('data-auto')); } catch (e) { }
   function root() {
     if (window.ECO321_BASE) return window.ECO321_BASE;                       /* 測試或特殊網域可自訂 */
     if (/github\.io$/.test(location.hostname)) return '/';
@@ -21,6 +23,7 @@
   function me() { var m = location.pathname.match(/^\/([^\/]+)\//); return window.ECO321_ME || (m ? m[1] : ''); }
   function lang() {
     try { if (typeof window.ECO321_LANG === 'function') return window.ECO321_LANG(); } catch (e) { }
+    if (autoLang) return autoLang;                                           /* 自動入口：跟著「檢查更新」那顆按鈕的語言 */
     var l = (document.documentElement.lang || '').toLowerCase();
     if (/^en/.test(l)) return 'en';
     if (/hans|zh-cn|^zs/.test(l)) return 'zs';
@@ -138,6 +141,37 @@
       fn(+m[1]); return true;
     } catch (e) { return false; }
   }
+  /* ---------- 自動入口（data-auto）----------
+     各 App 的設定頁寫法都不一樣，但都有一顆「檢查更新」。找到它，就在它那一列下面放一顆同樣式的按鈕。
+     畫面重畫（單頁 App）後按鈕會不見，所以用 MutationObserver 看著，不見了再補。 */
+  var RX_UPD = /檢查更新|检查更新|check\s*(for\s*)?updates?|更新を確認|アップデートを確認|업데이트\s*확인|periksa\s*pembaruan|susiha\s*ang\s*update/i;
+  function scanAuto() {
+    try {
+      var old = document.querySelector('.eco-auto'); if (old && old.offsetParent !== null) return;
+      var c = document.querySelectorAll('button,a,[role="button"]'), i, b = null, t;
+      for (i = 0; i < c.length; i++) {
+        t = (c[i].textContent || '').replace(/\s+/g, ' ').trim();
+        if (t.length <= 40 && RX_UPD.test(t) && c[i].offsetParent !== null && !(c[i].closest && c[i].closest('#eco321'))) { b = c[i]; break; }
+      }
+      if (!b) return;
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      t = b.textContent || '';
+      autoLang = /檢查更新/.test(t) ? 'zh' : /检查更新/.test(t) ? 'zs' : (window.ECO321_LANG ? '' : 'en');
+      var w = document.createElement('div'); w.className = 'eco-auto'; w.style.cssText = 'margin-top:10px';
+      var n = document.createElement('button'); n.type = 'button'; n.className = b.tagName === 'BUTTON' ? b.className : 'btn';
+      n.textContent = '🧩 ' + T('更多 321 App', '更多 321 App', 'More 321 apps');
+      n.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); open(); });
+      w.appendChild(n);
+      var row = b.parentNode, host = (row && row !== document.body && row.children.length <= 6) ? row : b;
+      host.parentNode.insertBefore(w, host.nextSibling);
+    } catch (e) { }
+  }
+  function autoEntry() {
+    var tm = 0, kick = function () { clearTimeout(tm); tm = setTimeout(scanAuto, 350); };
+    try { new MutationObserver(kick).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
+    window.addEventListener('hashchange', kick); document.addEventListener('click', kick, true); kick();
+  }
   function chapterUrl(book, ch) { return root() + 'bible/#/read/' + book + '/' + ch; }
-  window.ECO321 = { open: open, close: close, related: related, relatedHtml: relatedHtml, arrive: arrive, chapterUrl: chapterUrl, load: load, version: 'eco1230' };
+  window.ECO321 = { open: open, close: close, related: related, relatedHtml: relatedHtml, arrive: arrive, chapterUrl: chapterUrl, load: load, autoEntry: autoEntry, version: 'eco1230b' };
+  if (AUTO) { if (document.body) autoEntry(); else document.addEventListener('DOMContentLoaded', autoEntry); }
 })();
