@@ -89,7 +89,8 @@ def icon_of(repo):
                 ic=[i for i in ics if '192' in str(i.get('sizes',''))] or ics
                 if ic:
                     src=ic[0]['src'].split('?')[0].lstrip('./')
-                    if os.path.exists(d+'/'+src) or not os.path.isdir(d+'/'+src.split('/')[0]) and '/' in src: return src   # 精簡下載的 repo 沒有子資料夾，照 manifest 寫的用
+                    sparse=os.path.exists(d+'/.git/info/sparse-checkout')
+                    if os.path.exists(d+'/'+src) or (sparse and '/' in src): return src   # 精簡下載的 repo 沒有子資料夾，照 manifest 寫的用
             except Exception: pass
     for c in ['icon-192.png','icons/icon-192.png','img/icon192.png','apple-touch-icon.png','icon-180.png','icon.png','img/icon.png','icon-512.png']:
         if os.path.exists(d+'/'+c): return c
