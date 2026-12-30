@@ -116,5 +116,7 @@ for b in toc:
     apps.append({'id':repo,'cat':b['t'],'zh':b['zh']+'講義','zs':b['zs']+'讲义','en':b['en']+' Notes','book':b['id'],'icon':icon_of(repo)})
     books[b['id']]=repo
 out={'v':1,'cats':[{'id':i,'zh':z,'zs':cc.convert(z),'en':e} for i,z,e in CATS],'apps':apps,'books':books}
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import eco_extras   # 成長路徑與書卷表
+miss+=['PATH '+x for x in eco_extras.add(out,toc)]
 json.dump(out,open(R+'/bible/apps321.json','w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))
 print(len(apps),'apps;',len(books),'books; missing:',miss)

@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""apps321.json 的兩份附加資料：成長路徑（path）與書卷表（bk）。
+build-apps321.py 產生總表後會呼叫 add()；也可以單獨執行，直接補進現有的 apps321.json：
+    python3 scripts/eco_extras.py
+成長路徑的分法由主耀確認（2026-12-30 草稿）；要調整就改下面的 PATH。"""
+import json, os
+HERE = os.path.dirname(os.path.abspath(__file__))
+PATH = [
+ ('seek', '慕道', '慕道', 'Seeking', '還在認識信仰的朋友', '还在认识信仰的朋友', 'For friends who are exploring the faith',
+  ['321gospel', '321seekerlife', '321creation', '321gospelsong', '321Cristmassong', '321xiaozhi'], []),
+ ('new', '初信', '初信', 'New believer', '剛信主，建立每天讀經靈修的習慣', '刚信主，建立每天读经灵修的习惯', 'Just believed: build a daily habit of Scripture and devotion',
+  ['chendu321', '321', 'bible', '321biblemusic', '321truth', '321soul', '321spirituallife'], []),
+ ('disc', '門徒', '门徒', 'Disciple', '深入聖經，在生活各方面操練', '深入圣经，在生活各方面操练', 'Go deep in Scripture and practise it in every part of life',
+  ['321ot', '321devotion', '321-O.T.overview', '321N.T.overview', '321life', '321familylife', '321marriagelife', '321worklife', '321churchlife', '321sociallife', '321lovelife', '321overcomer'], ['ot', 'nt']),
+ ('serve', '同工', '同工', 'Co-worker', '裝備真理，學習服事', '装备真理，学习服事', 'Be equipped in truth and learn to serve',
+  ['321theology', '321theology2', '321theology3', '321theology-parts', '321care', '321pray', '321shepherd', '321mission', '321preaching', '321parents'], []),
+ ('lead', '領袖', '领袖', 'Leader', '帶領小組與團隊，建造教會', '带领小组与团队，建造教会', 'Lead groups and teams and build up the church',
+  ['321leadership', '235leader', '321seminary', '321leader', '321assistant', '321head', '321helper'], []),
+]
+def add(out, toc):
+    ids = {a['id'] for a in out['apps']}
+    out['path'] = [{'id': i, 'zh': z, 'zs': s, 'en': e, 'd': {'zh': dz, 'zs': ds, 'en': de}, 'apps': [x for x in ap if x in ids], 'cats': ct}
+                   for i, z, s, e, dz, ds, de, ap, ct in PATH]
+    miss = [x for st in PATH for x in st[7] if x not in ids]
+    out['bk'] = [[b['id'], b['zh'], b['zs'], b['azh'], b['azs'], b['en'], b['ch']] for b in toc]
+    return miss
+if __name__ == '__main__':
+    p = os.path.join(HERE, '..', 'apps321.json'); out = json.load(open(p, encoding='utf8'))
+    toc = json.load(open(os.path.join(HERE, '..', 'toc.json'), encoding='utf8'))
+    miss = add(out, toc)
+    json.dump(out, open(p, 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+    print('path', [(s['zh'], len(s['apps'])) for s in out['path']], 'bk', len(out['bk']), 'missing', miss)
