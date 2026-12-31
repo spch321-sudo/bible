@@ -31,8 +31,11 @@ def add_parts(out):
     for n, (zh, zs, en) in enumerate(PARTS, 1):
         out['apps'].append({'id': '321theology-parts/p%02d' % n, 'cat': 'theo', 'zh': '%02d %s' % (n, zh), 'zs': '%02d %s' % (n, zs), 'en': '%02d %s' % (n, en), 'icon': 'icon-192.png',
                             'pre': {'zh': '學神神學', 'zs': '学神神学', 'en': 'Theology'}})   # pre：在「接著上次」這種單獨出現的地方加在名稱前面
+# 通用雲端備份（eco321.js 的 sync）開放給哪些 App：App 代號陣列，或 '*'（全部）。先試點，主耀在手機上驗證後再擴大。
+SYNC = ['321-php', '321truth']
 def add(out, toc):
     add_parts(out)
+    out['sync'] = SYNC
     ids = {a['id'] for a in out['apps']}
     out['path'] = [{'id': i, 'zh': z, 'zs': s, 'en': e, 'd': {'zh': dz, 'zs': ds, 'en': de}, 'apps': [x for x in ap if x in ids], 'cats': ct}
                    for i, z, s, e, dz, ds, de, ap, ct in PATH]
