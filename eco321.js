@@ -1,5 +1,5 @@
 /* =====================================================================
- * 321 App 生態系（ECO321）v1 · ES5 · eco1230q
+ * 321 App 生態系（ECO321）v1 · ES5 · eco1231a
  * 讓每個 321 App 都認得彼此：
  *   ECO321.open()                 打開「更多 321 App」面板（依類別列出全部 App，點一下就過去）
  *   ECO321.related(book, ch, cb)  這一章還有甚麼可以看：cb([{name, desc, url, icon}])
@@ -263,7 +263,7 @@
     put(); try { new MutationObserver(function () { if (!document.querySelector('.eco-foot')) put(); }).observe(document.body, { childList: true }); } catch (e) { }
   }
   function chapterUrl(book, ch) { return root() + 'bible/#/read/' + book + '/' + ch; }
-  window.ECO321 = { open: open, close: close, related: related, relatedHtml: relatedHtml, arrive: arrive, chapterUrl: chapterUrl, load: load, autoEntry: autoEntry, footEntry: footEntry, checkUpdate: checkUpdate, hubHome: hubHome, recent: recent, todayHtml: todayHtml, todayDrop: todayDrop, findRefs: findRefs, version: 'eco1230q' };
+  window.ECO321 = { open: open, close: close, related: related, relatedHtml: relatedHtml, arrive: arrive, chapterUrl: chapterUrl, load: load, autoEntry: autoEntry, footEntry: footEntry, checkUpdate: checkUpdate, hubHome: hubHome, recent: recent, todayHtml: todayHtml, todayDrop: todayDrop, findRefs: findRefs, version: 'eco1231a' };
   /* ---------- 接著上次（第三階段）----------
      每個 App 打開時在 localStorage 記一筆「我最近被用過」（eco321.recent：{ App 代號: 時間 }）。
      在總入口裡（同一個視窗、資料共用），空中團契首頁用 ECO321.todayHtml() 列出：今天要複習的、上次讀到的聖經、最近用過的 App。
@@ -288,19 +288,17 @@
     var d = Math.round(m / 1440); return d + T(' 天前', ' 天前', ' d ago');
   }
   function today8() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
-  function dueReviews(reg) {          /* 各卷講義「記在心裡」今天到期的複習卡 */
-    var out = [], i, k, m, S, c, n, id, t = today8(), a;
-    try {
-      for (i = 0; i < localStorage.length; i++) {
-        k = localStorage.key(i) || ''; m = k.match(/^r321\.([\w\-]+)\.v1$/); if (!m) continue;
-        try { S = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { S = null; }
-        c = S && S.mem && S.mem.cards; if (!c) continue;
-        n = 0; for (id in c) if (c.hasOwnProperty(id) && c[id] && c[id].due && c[id].due <= t) n++;
-        if (!n) continue;
-        a = byId(reg, '321-' + m[1]) || byId(reg, '321' + m[1]); if (a) out.push({ a: a, n: n });
-      }
-    } catch (e) { }
-    return out;
+  function dueReviews(reg) {          /* 各卷講義「記在心裡」今天到期的複習卡：各卷的 mem321.js 把到期日統計寫在 eco321.due（{ App 代號: { 日期: 張數 } }） */
+    var out = [], o = {}, t = today8(), id, d, n, a;
+    try { o = JSON.parse(localStorage.getItem('eco321.due') || '{}') || {}; } catch (e) { o = {}; }
+    for (id in o) {
+      if (!o.hasOwnProperty(id) || !o[id]) continue;
+      n = 0; for (d in o[id]) if (o[id].hasOwnProperty(d) && d <= t) n += (+o[id][d] || 0);
+      if (!n) continue;
+      a = byId(reg, id); if (a) out.push({ a: a, n: n });
+    }
+    out.sort(function (x, y) { return y.n - x.n; });
+    return out.slice(0, 4);
   }
   function byId(reg, id) { var i; id = String(id).toLowerCase(); for (i = 0; i < reg.apps.length; i++) if (reg.apps[i].id.toLowerCase() === id) return reg.apps[i]; return null; }
   var todayAlways = false;
